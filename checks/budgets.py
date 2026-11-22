@@ -49,6 +49,27 @@ def main() -> int:
         if n > lim:
             bad += 1
         rows.append(("STATE.yaml:recent", n, lim, 0, 0, "OVER" if n > lim else "ok"))
+
+        # 每条 recent 必须一行、且不超过 recent_entry_max_chars（防止把过程叙述写进状态）
+        entry_max = int(b.get("state", {}).get("recent_entry_max_chars", 120))
+        long_or_wrapped = 0
+        cur = None
+        for ln in lines[st:]:
+            if ln.startswith("  - "):
+                if cur is not None and len(cur) > entry_max:
+                    long_or_wrapped += 1
+                cur = ln.strip()
+            elif cur is not None and ln.startswith("    ") and ln.strip():
+                long_or_wrapped += 1      # 续行 = 不是一行一条
+                cur = None
+            elif ln.strip() and not ln.startswith((" ", "\t")):
+                break
+        if cur is not None and len(cur) > entry_max:
+            long_or_wrapped += 1
+        if long_or_wrapped:
+            bad += 1
+        rows.append(("STATE.recent:1行<=%dB" % entry_max, long_or_wrapped, 0, 0, 0,
+                     "OVER" if long_or_wrapped else "ok"))
     idx = r / "INDEX.md"
     if idx.exists():
         size = idx.stat().st_size

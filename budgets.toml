@@ -7,6 +7,7 @@ decisions_max_lines = 220
 
 [state]
 recent_max = 6
+recent_entry_max_chars = 120   # 每条 recent 一行、<=120 字；过程叙述不入状态
 
 [lanes]
 ttl_hours = 24
